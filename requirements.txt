@@ -1,0 +1,7 @@
+# Python 3.12. Scripts 01-06 use only the standard library.
+pandas>=2.0
+numpy>=1.26
+scipy>=1.11
+scikit-learn>=1.7
+statsmodels>=0.14
+matplotlib>=3.8
