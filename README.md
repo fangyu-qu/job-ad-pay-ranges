@@ -118,12 +118,11 @@ The collection code was written with an AI coding assistant (Claude). See the te
 | `n_postings_merged` | how many identical postings (same board, title and text) were merged into this row |
 | `pay_source` | `structured`, `text_only` or `none`: where pay information is before extraction |
 | `in_main_sample` | US, core scope, not an internship - all four groups |
-| `in_data_sample` | the part of the main sample in data science, ML/AI, analytics and research scientist (the scope of the original proposal) |
 | `in_broad_sample` | US, core or borderline scope, not an internship |
 
 All rules are regular expressions at the top of the script and are deliberately simple. Known limits: postings whose only location is "Remote" are dropped as unclear; two-letter codes such as ", CA" are ambiguous and only count as US when no non-US place is named.
 
-Snapshot 2026-12-09: 15,578 boards requested, 8,631 with postings, 268,980 postings, 53,621 titles in the four target groups, 28,163 unique US jobs, 26,339 in the main sample (3,931 companies): cs 16,022, data 5,043, consulting_analysis 4,819, quant_finance 455. The data sample (original proposal scope) has 4,008 jobs. In the main sample 12,646 jobs have usable structured pay numbers and 8,575 state pay only in the text.
+Snapshot 2026-12-09: 15,578 boards requested, 8,631 with postings, 268,980 postings, 53,621 titles in the four target groups, 28,163 unique US jobs, 26,339 in the main sample (3,931 companies): cs 16,022, data 5,043, consulting_analysis 4,819, quant_finance 455. In the main sample 12,646 jobs have usable structured pay numbers and 8,575 state pay only in the text.
 
 The title rules for the cs, quant_finance and consulting_analysis groups were checked only by reading random samples of titles. Known noise: "analyst" and "consultant" titles from unrelated fields (compliance, security clearance work, SAP implementation), commercial "portfolio manager" titles in quant_finance, and hardware-adjacent "systems engineer" titles in cs.
 
@@ -145,11 +144,10 @@ The pay columns currently come only from the platforms' structured pay fields (`
 
 ```
 python3 code/08_q1_midpoint_models.py                 # main sample (four role groups), about 5 minutes
-python3 code/08_q1_midpoint_models.py --sample data   # data-only scope of the proposal
 python3 code/08_q1_midpoint_models.py --no-text       # skip the TF-IDF models, under 1 minute
 ```
 
-Outcome: log of the posted midpoint, for main-sample jobs with a usable structured base-pay range. Tables and figures go to `output/q1/<snapshot>/` (`_data_only` for the second command). The script fits OLS with company-clustered standard errors (with and without company effects), lasso and elastic net on the same variables plus TF-IDF of the description, and gradient-boosted trees; all are compared with company-grouped 5-fold cross-validation. Details and the leakage guards are in the script's docstring.
+Outcome: log of the posted midpoint, for main-sample jobs with a usable structured base-pay range. Tables and figures go to `output/q1/<snapshot>/`. The script fits OLS with company-clustered standard errors (with and without company effects), lasso and elastic net on the same variables plus TF-IDF of the description, and gradient-boosted trees; all are compared with company-grouped 5-fold cross-validation. Details and the leakage guards are in the script's docstring.
 
 Known limits: the pay numbers come only from structured fields until the text extraction is merged; `level`, `yoe_min` and `skill_*` are unvalidated regular-expression features; titles with no level word form their own category (`unstated`); a few company names (for example "anthropic", "openai") pass the many-companies word filter because other employers mention them, so some lasso words stand for an employer and not for a skill.
 
@@ -207,7 +205,6 @@ second group member, outside this repository. The result is a new job table, kep
 
 ```bash
 python3 code/08_q1_midpoint_models.py --snapshot 2026-12-09-team
-python3 code/08_q1_midpoint_models.py --snapshot 2026-12-09-team --sample data
 python3 code/13_make_report_assets.py --snapshot 2026-12-09-team
 ```
 

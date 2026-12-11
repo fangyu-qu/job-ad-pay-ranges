@@ -34,8 +34,6 @@ Rules (all are flags, so the scope can be changed later without re-running the d
      is_intern and is_manager are separate flags.
   5. Samples
        in_main_sample   US, role_scope == core, not an internship - all four groups
-       in_data_sample   the part of the main sample in data science, ML/AI, analytics and
-                        research scientist (the narrower scope of the original proposal)
        in_broad_sample  US, not an internship, core or borderline
 
 job_id is "<ats>:<slug>:<ats_job_id>" and is stable across re-runs of the same snapshot.
@@ -98,7 +96,6 @@ REMOTE_RE = re.compile(r"\bremote\b|work from home|\bwfh\b|\banywhere\b", re.I)
 US_COUNTRY_CODES = {"us", "usa", "united states", "united states of america"}
 
 # ----------------------------------------------------------------------------- role
-DATA_CORE_FAMILIES = {"data_science", "ml_ai", "analytics", "research_scientist"}
 INTERN_RE = re.compile(r"\bintern(?:ship)?s?\b|\bco-?op\b|apprentice|working student|werkstudent|\bfellow(?:ship)?\b", re.I)
 MANAGER_RE = re.compile(r"\bmanager\b|\bdirector\b|\bhead of\b|\bvp\b|vice president|\bchief\b", re.I)
 NONTECH_RE = re.compile(r"\bsales\b|account (?:executive|manager)|recruit|\bsourcer\b|talent (?:acquisition|partner)|"
@@ -207,13 +204,11 @@ def main() -> None:
     kept = d.screen_status == "kept"
     d["in_broad_sample"] = kept & ~d.is_intern
     d["in_main_sample"] = d.in_broad_sample & (d.role_scope == "core")
-    d["in_data_sample"] = d.in_main_sample & d.role_family.isin(DATA_CORE_FAMILIES)
     d = d.sort_values("job_id")
 
     front = ["job_id", "snapshot", "ats", "slug", "ats_job_id", "company_name", "title", "role_group", "role_family", "role_scope",
              "is_intern", "is_manager", "title_nontech_flag", "us_class", "is_remote_any", "location_raw",
-             "locations_all", "country_raw", "n_postings_merged", "pay_source", "in_main_sample", "in_data_sample",
-             "in_broad_sample"]
+             "locations_all", "country_raw", "n_postings_merged", "pay_source", "in_main_sample", "in_broad_sample"]
     drop = ["_hash", "_company", "_title", "dup_of", "screen_status", "is_data_role"]
     rest = [c for c in d.columns if c not in front and c not in drop]
     jobs = d.loc[kept, front + rest]
@@ -249,8 +244,6 @@ def main() -> None:
     ms = jobs[jobs.in_main_sample]
     for grp in ("data", "cs", "quant_finance", "consulting_analysis"):
         flow.append((f"  main sample, role_group = {grp}", int((ms.role_group == grp).sum()), co(ms[ms.role_group == grp])))
-    flow.append(("  of which data sample (original proposal scope)", int(jobs.in_data_sample.sum()),
-                 co(jobs[jobs.in_data_sample])))
     for src in ("structured", "text_only", "none"):
         flow.append((f"  main sample, pay_source = {src}", int((ms.pay_source == src).sum()), co(ms[ms.pay_source == src])))
     flow = pd.DataFrame(flow, columns=["step", "postings", "boards_or_companies"])

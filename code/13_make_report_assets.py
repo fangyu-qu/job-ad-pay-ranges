@@ -67,8 +67,7 @@ def main() -> None:
     args = ap.parse_args()
     root = args.data_dir.parent
     q1root = root / "output" / "q1"
-    snap = args.snapshot or sorted(p.name for p in q1root.iterdir() if (p / "q1_cv_models.csv").exists()
-                                   and not p.name.endswith("_data_only"))[-1]
+    snap = args.snapshot or sorted(p.name for p in q1root.iterdir() if (p / "q1_cv_models.csv").exists())[-1]
     q1 = q1root / snap
     tdir, fdir = root / "report" / "tables", root / "report" / "figures"
     tdir.mkdir(parents=True, exist_ok=True)

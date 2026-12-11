@@ -35,7 +35,7 @@ leak in), and a word must appear in postings of at least --min-companies differe
 which removes company names and boilerplate of single large employers.
 
 Usage
-  python3 code/08_q1_midpoint_models.py [--snapshot 2026-12-09] [--sample main|data] [--no-text]
+  python3 code/08_q1_midpoint_models.py [--snapshot 2026-12-09] [--no-text]
 """
 from __future__ import annotations
 
@@ -85,13 +85,11 @@ def location_area(row) -> str:
     return "remote_no_state" if row.is_remote_any else "us_unspecified"
 
 
-def load(data_dir: Path, snapshot: str | None, sample: str) -> tuple[pd.DataFrame, str]:
+def load(data_dir: Path, snapshot: str | None) -> tuple[pd.DataFrame, str]:
     root = data_dir / "analysis"
     snap = snapshot or sorted(p.name for p in root.iterdir() if (p / "analysis_jobs.csv.gz").exists())[-1]
     a = pd.read_csv(root / snap / "analysis_jobs.csv.gz", low_memory=False)
     keep = a.in_main_sample & a.has_pay_numbers
-    if sample == "data":
-        keep &= a.in_data_sample
     d = a[keep].copy().reset_index(drop=True)
     d["level"] = d.level.replace({"mid": "unstated"})  # "mid" only means: no level word in the title
     d["loc_area"] = d.apply(location_area, axis=1)
@@ -355,8 +353,6 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     ap.add_argument("--snapshot", default=None)
-    ap.add_argument("--sample", choices=["main", "data"], default="main",
-                    help="main = four role groups; data = the data-only scope of the proposal")
     ap.add_argument("--no-text", action="store_true", help="skip the TF-IDF models (fast run)")
     ap.add_argument("--min-companies", type=int, default=15)
     ap.add_argument("--max-features", type=int, default=8000)
@@ -367,8 +363,8 @@ def main() -> None:
     args = ap.parse_args()
     warnings.filterwarnings("ignore", category=UserWarning)
 
-    d, snap = load(args.data_dir, args.snapshot, args.sample)
-    out = args.data_dir.parent / "output" / "q1" / (snap if args.sample == "main" else f"{snap}_data_only")
+    d, snap = load(args.data_dir, args.snapshot)
+    out = args.data_dir.parent / "output" / "q1" / snap
     out.mkdir(parents=True, exist_ok=True)
     y = d.log_pay_mid
     blocks = design(d)

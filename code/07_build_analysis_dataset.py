@@ -220,7 +220,7 @@ def main() -> None:
     a["edu_masters"] = a.description_text.str.contains(r"\bmaster'?s\b|\bM\.?S\.?\b(?= (?:degree|in|or))|\bMBA\b").astype(int)
 
     front = ["job_id", "company_id", "company", "ats", "title", "role_group", "role_family", "role_scope", "level",
-             "is_manager", "is_intern", "in_main_sample", "in_data_sample", "in_broad_sample", "us_class", "state", "metro", "is_remote_any",
+             "is_manager", "is_intern", "in_main_sample", "in_broad_sample", "us_class", "state", "metro", "is_remote_any",
              "n_locations", "location_raw", "locations_all", "pay_status", "has_pay_numbers", "pay_min", "pay_max",
              "pay_mid", "log_pay_mid", "width_ratio", "log_width_ratio", "wide_1_5", "pay_is_point", "pay_annualized",
              "n_usable_ranges", "lowest_zone_mid", "zone_gap", "top_zone_label", "yoe_min", "edu_phd", "edu_masters",
@@ -235,8 +235,8 @@ def main() -> None:
     rcols = ["job_id", "range_idx", "zone_label", "zone_label_looks_like_location", "comp_type", "pay_type", "period",
              "currency", "min_value", "max_value", "min_annual", "max_annual", "mid_annual", "width_ratio",
              "annualized", "is_point", "usable", "dup_range", "source"]
-    r.merge(jobs[["job_id", "role_group", "in_main_sample", "in_data_sample", "in_broad_sample"]], on="job_id")[
-        rcols + ["role_group", "in_main_sample", "in_data_sample", "in_broad_sample"]] \
+    r.merge(jobs[["job_id", "role_group", "in_main_sample", "in_broad_sample"]], on="job_id")[
+        rcols + ["role_group", "in_main_sample", "in_broad_sample"]] \
         .sort_values(["job_id", "range_idx"]).to_csv(out / "analysis_ranges.csv.gz", index=False, encoding="utf-8-sig")
 
     m = a[a.in_main_sample]
