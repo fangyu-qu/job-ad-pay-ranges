@@ -1,6 +1,6 @@
 # Posted pay ranges in job ads
 
-Final project for APSTA-GE 2047 (Messy Data and Machine Learning, NYU, Fall 2026). This pipeline collects job postings from the public job-board APIs of Greenhouse, Lever and Ashby, including the structured pay-range fields those systems expose, builds an analysis dataset of US jobs in four role groups, and fits the models for the first research question (what decides the midpoint of a posted range).
+Final project for APSTA-GE 2047 (Messy Data and Machine Learning, NYU, Fall 2026). This pipeline collects job postings from the public job-board APIs of Greenhouse, Lever and Ashby, including the structured pay-range fields those systems expose, builds an analysis dataset of US jobs in four role groups, and analyzes salary midpoints, range widths, and within-posting regional pay differences.
 
 The collection scripts (01-03, 05, 06) need Python 3.9 or newer and only the standard library. The later scripts need the packages in `requirements.txt` (`pip install -r requirements.txt`). The data are not in this repository: the scripts create the `data/` and `output/` folders.
 
@@ -17,8 +17,11 @@ code/
   06_flatten_workday.py      Workday snapshot -> same columns as data_postings
   07_build_analysis_dataset.py  jobs + structured pay + title/text features in one table
   08_q1_midpoint_models.py   Question 1: OLS, lasso / elastic net and boosted trees on log(midpoint)
-  10_extract_text_pay.py     pay ranges read from the ad text with rules (no language model)
-  11_llm_extract_pay.py      the same with the Claude API (not used for the results)
+  09_q2_range_width.py       Question 2: salary range width and wide-range models
+  10_q3_regional_gaps.py     Question 3: regional midpoint differences within postings and levels
+  11_extract_text_pay.py     pay ranges read from the ad text with rules (no language model)
+  12_llm_extract_pay.py      the same with the Claude API (not used for the results)
+  13_make_report_assets.py   result CSVs -> LaTeX tables and figures for the report
 data/                        created by the scripts; NOT part of the course submission
   companies/candidates.csv   ats, slug, sources, built_on
   companies/raw/             Wayback and GitHub responses the frame was built from
@@ -38,8 +41,20 @@ python3 code/03_flatten_snapshot.py        # latest snapshot -> data/processed/<
 python3 code/04_build_jobs.py              # needs pandas; writes jobs.csv.gz, jobs_screening.csv.gz, sample_flow.csv
 python3 code/07_build_analysis_dataset.py  # writes data/analysis/<snapshot>/
 python3 code/08_q1_midpoint_models.py      # writes output/q1/<snapshot>/
-python3 code/10_extract_text_pay.py        # writes data/analysis/<snapshot>/text_pay_*.csv
+python3 code/11_extract_text_pay.py        # writes data/analysis/<snapshot>/text_pay_*.csv
 ```
+
+For Q2 and Q3, use the shared analysis handoff ZIP containing the finalized job table and domestic regional bands. Both commands take an input path and an output directory.
+
+```bash
+python3 code/09_q2_range_width.py handoff.zip output/q2
+python3 code/10_q3_regional_gaps.py handoff.zip output/q3
+```
+
+When the ZIP is extracted to `data/analysis/2026-12-09-team/` (see below), the same commands work with
+`data/analysis/2026-12-09-team/analysis_jobs_preview.csv` and `data/analysis/2026-12-09-team/q3_domestic.csv`.
+
+Q2 also accepts the extracted `analysis_jobs_preview.csv`. It measures width as the upper bound divided by the lower bound and defines a wide range as a ratio of at least 1.5. Q3 also accepts `q3_domestic.csv`. It compares annual base salary midpoints across U.S. regions within the same posting and level, averaging level-specific gaps for postings with multiple levels. Each script produces CSV tables and a PDF figure.
 
 A full snapshot of the ~15,600 candidate boards takes about 2.5 hours and a few hundred MB, because each host gets at most 1 request/s. You can stop it with Ctrl-C at any point: re-running the same command skips the boards already saved and retries only the failures.
 
@@ -136,13 +151,13 @@ Outcome: log of the posted midpoint, for main-sample jobs with a usable structur
 
 Known limits: the pay numbers come only from structured fields until the text extraction is merged; `level`, `yoe_min` and `skill_*` are unvalidated regular-expression features; titles with no level word form their own category (`unstated`); a few company names (for example "anthropic", "openai") pass the many-companies word filter because other employers mention them, so some lasso words stand for an employer and not for a skill.
 
-## Pay from the ad text (`10_extract_text_pay.py`)
+## Pay from the ad text (`11_extract_text_pay.py`)
 
 About a third of the main-sample jobs state pay only in the ad text. This script reads those ranges with
 regular expressions; no language model is used, so the result is the same on every run.
 
 ```bash
-python3 code/10_extract_text_pay.py      # about 1 minute
+python3 code/11_extract_text_pay.py      # about 1 minute
 ```
 
 It works on `salary_snippets` (the lines of the ad that mention pay). In each line it finds ranges and
@@ -185,24 +200,24 @@ second group member, outside this repository. The result is a new job table, kep
 - The other 3,943 text-only jobs were not sent and are left out, so the table has 22,396 jobs. The share
   sent is not the same on each platform (Ashby all, Greenhouse about half, Lever few).
 - Jobs with a usable range: 16,152 (12,646 structured and 3,506 from the text).
-- For 3,482 jobs both the model and the rules of script 10 found a usable range; the two ranges are
+- For 3,482 jobs both the model and the rules of script 11 found a usable range; the two ranges are
   exactly the same in 99.1% of them.
 
 ```bash
 python3 code/08_q1_midpoint_models.py --snapshot 2026-12-09-team
 python3 code/08_q1_midpoint_models.py --snapshot 2026-12-09-team --sample data
-python3 code/09_make_report_assets.py --snapshot 2026-12-09-team
+python3 code/13_make_report_assets.py --snapshot 2026-12-09-team
 ```
 
 With this table the Q1 model has one more control, `pay_from_text` (1 when the range comes from the ad
-text). `11_llm_extract_pay.py` is a script for the same task with the Claude API (it needs the environment
+text). `12_llm_extract_pay.py` is a script for the same task with the Claude API (it needs the environment
 variable `ANTHROPIC_API_KEY`). It was written and tested without real API calls and was not used for the
 results.
 
 ## Report files (`report/`)
 
 ```
-python3 code/09_make_report_assets.py    # result CSVs -> report/tables/*.tex, figures -> report/figures/
+python3 code/13_make_report_assets.py    # result CSVs -> report/tables/*.tex, figures -> report/figures/
 cd report && latexmk -pdf technical_appendix.tex executive_summary.tex
 ```
 

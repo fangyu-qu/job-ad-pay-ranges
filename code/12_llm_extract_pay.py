@@ -1,7 +1,7 @@
 """Read pay ranges from the ad text with a language model (Claude API), and compare with the rules of 10.
 
 Needs    pip install anthropic pydantic, and the environment variable ANTHROPIC_API_KEY
-Input    data/analysis/<snapshot>/analysis_jobs.csv.gz (07), text_pay_ranges.csv.gz (10)
+Input    data/analysis/<snapshot>/analysis_jobs.csv.gz (07), text_pay_ranges.csv.gz (11)
 Output   output/llm_pay/<snapshot>/<run>.jsonl          one line per job: raw model answer and token usage
          output/llm_pay/<snapshot>/<run>_test.csv       test mode: model and rules against the structured field
          data/analysis/<snapshot>/llm_pay_ranges.csv.gz one row per range the model returned (run mode)
@@ -89,7 +89,7 @@ def norm(s: str) -> str:
 
 
 def to_rows(job_id: str, answer: dict | None, source_text: str) -> list[dict]:
-    """Model answer -> range rows with the same cleaning as the rules (10) and structured pay (07)."""
+    """Model answer -> range rows with the same cleaning as the rules (11) and structured pay (07)."""
     rows = []
     src = norm(source_text)
     for i, r in enumerate((answer or {}).get("ranges", [])):
@@ -261,7 +261,7 @@ def main() -> None:
 
     # the rules of 10 on the same text
     import importlib.util
-    spec = importlib.util.spec_from_file_location("rules", Path(__file__).with_name("10_extract_text_pay.py"))
+    spec = importlib.util.spec_from_file_location("rules", Path(__file__).with_name("11_extract_text_pay.py"))
     rules = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(rules)
     rr = rules.extract_frame(s.job_id, s.snip)

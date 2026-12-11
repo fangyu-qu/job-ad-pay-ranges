@@ -9,7 +9,7 @@ Writes  report/tables/*.tex   (booktabs tables, numbers only - \\input them from
 Re-run this after any model re-run so the report always shows the current numbers.
 
 Usage
-  python3 code/09_make_report_assets.py [--snapshot 2026-12-09]
+  python3 code/13_make_report_assets.py [--snapshot 2026-12-09]
 """
 from __future__ import annotations
 
