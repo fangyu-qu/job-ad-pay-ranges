@@ -60,6 +60,45 @@ def pct(x, d=1) -> str:
     return "" if pd.isna(x) else f"{100 * float(x):+.{d}f}"
 
 
+# plain labels for the report tables (the CSV files keep the variable names)
+PLAIN = [
+    ("boards that still exist (HTTP 200)", "boards that still exist"),
+    ("unique US jobs in the target groups (jobs.csv.gz)", "unique US jobs in the target groups"),
+    ("minus: title rejected by the scope rules", "minus: misleading title match"),
+    ("broad sample (core + borderline roles)", "jobs after removing internships"),
+    ("minus: borderline (non-technical) titles", "minus: sales, recruiting and support titles"),
+    ("main sample (core roles, four groups)", "main sample"),
+    ("main sample, role_group = data", "data jobs"),
+    ("main sample, role_group = cs", "computer science jobs"),
+    ("main sample, role_group = quant_finance", "quantitative finance jobs"),
+    ("main sample, role_group = consulting_analysis", "consulting and business analysis jobs"),
+    ("main sample, pay_source = structured", "pay in a structured field"),
+    ("main sample, pay_source = text_only", "pay only in the ad text"),
+    ("main sample, pay_source = none", "no pay stated"),
+    ("jobs in role group consulting_analysis", "consulting and business analysis jobs"),
+    ("jobs in role group quant_finance", "quantitative finance jobs"),
+    ("jobs in role group cs", "computer science jobs"),
+    ("jobs in role group data", "data jobs"),
+    ("jobs in location sf_bay", "jobs in the San Francisco Bay Area"),
+    ("jobs in location nyc", "jobs in New York City"),
+    ("jobs in location remote_no_state", "remote jobs with no state"),
+    ("jobs in location ca_other", "jobs in the rest of California"),
+    ("jobs in location dc_area", "jobs in the Washington DC area"),
+    ("jobs in location other_state", "jobs in all other states"),
+    ("jobs in location seattle", "jobs in Seattle"),
+    ("jobs in location wa_other", "jobs in the rest of Washington state"),
+    ("jobs in location us_unspecified", "U.S. jobs with no state"),
+    ("jobs in location ma", "jobs in Massachusetts"),
+    ("jobs in location co", "jobs in Colorado"),
+    ("jobs in location il", "jobs in Illinois"),
+    ("jobs in location tx", "jobs in Texas"),
+]
+
+
+def plain(label):
+    return dict(PLAIN).get(label, label)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
@@ -80,7 +119,7 @@ def main() -> None:
     rows = []
     for step, n, c in zip(flow.step, flow.postings, flow.boards_or_companies):
         indent = r"\quad " if step.startswith("  ") else ""
-        rows.append([indent + esc(step.strip()), num(n), num(c)])
+        rows.append([indent + esc(plain(step.strip())), num(n), num(c)])
     ajobs = args.data_dir / "analysis" / snap / "analysis_jobs_preview.csv"
     if psnap != snap and ajobs.exists():
         # the team table: text-only jobs that were not sent to the language model are left out
@@ -101,7 +140,7 @@ def main() -> None:
 
     # Q1 sample
     s = pd.read_csv(q1 / "q1_sample.csv")
-    rows = [[esc(i), num(v, 3 if 0 < float(v) < 1 else 0)] for i, v in zip(s.item, s.value)]
+    rows = [[esc(plain(i)), num(v, 3 if 0 < float(v) < 1 else 0)] for i, v in zip(s.item, s.value)]
     table(tdir / "q1_sample.tex", ["Item", "Value"], rows, "lr")
 
     # block R2
