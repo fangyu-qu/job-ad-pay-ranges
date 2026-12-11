@@ -1,6 +1,6 @@
 # Posted pay ranges in job ads
 
-Final project for APSTA-GE 2047 (Messy Data and Machine Learning, NYU, Fall 2026). This pipeline collects job postings from the public job-board APIs of Greenhouse, Lever and Ashby, including the structured pay-range fields those systems expose, builds an analysis dataset of US jobs in four role groups, and fits the models for the first research question (what decides the midpoint of a posted range).
+Final project for APSTA-GE 2047 (Messy Data and Machine Learning, NYU, Fall 2026). This pipeline collects job postings from the public job-board APIs of Greenhouse, Lever and Ashby, including the structured pay-range fields those systems expose, builds an analysis dataset of US jobs in four role groups, and analyzes salary midpoints, range widths, and within-posting regional pay differences.
 
 The collection scripts (01-03, 05, 06) need Python 3.9 or newer and only the standard library. The later scripts need the packages in `requirements.txt` (`pip install -r requirements.txt`). The data are not in this repository: the scripts create the `data/` and `output/` folders.
 
@@ -17,6 +17,8 @@ code/
   06_flatten_workday.py      Workday snapshot -> same columns as data_postings
   07_build_analysis_dataset.py  jobs + structured pay + title/text features in one table
   08_q1_midpoint_models.py   Question 1: OLS, lasso / elastic net and boosted trees on log(midpoint)
+  09_q2_range_width.py       Question 2: salary range width and wide-range models
+  10_q3_regional_gaps.py     Question 3: regional midpoint differences within postings and levels
 data/                        created by the scripts; NOT part of the course submission
   companies/candidates.csv   ats, slug, sources, built_on
   companies/raw/             Wayback and GitHub responses the frame was built from
@@ -37,6 +39,15 @@ python3 code/04_build_jobs.py              # needs pandas; writes jobs.csv.gz, j
 python3 code/07_build_analysis_dataset.py  # writes data/analysis/<snapshot>/
 python3 code/08_q1_midpoint_models.py      # writes output/q1/<snapshot>/
 ```
+
+For Q2 and Q3, use the shared analysis handoff ZIP containing the finalized job table and domestic regional bands. Both commands take an input path and an output directory.
+
+```bash
+python3 code/09_q2_range_width.py handoff.zip output/q2
+python3 code/10_q3_regional_gaps.py handoff.zip output/q3
+```
+
+Q2 also accepts the extracted `analysis_jobs_preview.csv`. It measures width as the upper bound divided by the lower bound and defines a wide range as a ratio of at least 1.5. Q3 also accepts `q3_domestic.csv`. It compares annual base salary midpoints across U.S. regions within the same posting and level, averaging level-specific gaps for postings with multiple levels. Each script produces CSV tables and a PDF figure.
 
 A full snapshot of the ~15,600 candidate boards takes about 2.5 hours and a few hundred MB, because each host gets at most 1 request/s. You can stop it with Ctrl-C at any point: re-running the same command skips the boards already saved and retries only the failures.
 
