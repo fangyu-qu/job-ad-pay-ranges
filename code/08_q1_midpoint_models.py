@@ -100,6 +100,9 @@ def load(data_dir: Path, snapshot: str | None, sample: str) -> tuple[pd.DataFram
     d["yoe_missing"] = d.yoe_min.isna().astype(int)
     d["yoe"] = d.yoe_min.fillna(d.yoe_min.median()).clip(upper=15)
     d["hourly_posted"] = d.pay_annualized.astype(int)
+    # 1 when the range was read from the ad text (pay_status "text_usable" in the team table), 0 when it
+    # comes from the platform's structured pay field
+    d["pay_from_text"] = (d.pay_status == "text_usable").astype(int)
     d["description_text"] = d.description_text.fillna("")
     return d, snap
 
@@ -122,7 +125,8 @@ def design(d: pd.DataFrame) -> dict[str, pd.DataFrame]:
         "location": pd.concat([dummies("loc_area", "other_state", "loc"), d[["remote", "multi_location"]].astype(float)], axis=1),
         "experience_education": d[["yoe", "yoe_missing", "edu_phd", "edu_masters"]].astype(float),
         "skills": d[skills].astype(float),
-        "posting_format": pd.concat([dummies("ats", "greenhouse", "ats"), d[["hourly_posted"]].astype(float)], axis=1),
+        "posting_format": pd.concat([dummies("ats", "greenhouse", "ats"), d[["hourly_posted"]].astype(float)]
+                                    + ([d[["pay_from_text"]].astype(float)] if d.pay_from_text.any() else []), axis=1),
     }
 
 
@@ -378,6 +382,8 @@ def main() -> None:
         ("share of jobs from the 10 largest companies", round(sizes.nlargest(10).sum() / len(d), 3)),
         ("median midpoint (USD)", d.pay_mid.median()), ("jobs with no level word in the title", int((d.level == "unstated").sum())),
         ("jobs with no years of experience found", int(d.yoe_missing.sum())),
+        ("jobs with pay from the structured field", int((d.pay_from_text == 0).sum())),
+        ("jobs with pay read from the ad text", int(d.pay_from_text.sum())),
     ] + [(f"jobs in role group {g}", n) for g, n in d.role_group.value_counts().items()]
       + [(f"jobs in location {g}", n) for g, n in d.loc_area.value_counts().items()], columns=["item", "value"])
     sample.to_csv(out / "q1_sample.csv", index=False)

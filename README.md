@@ -17,6 +17,8 @@ code/
   06_flatten_workday.py      Workday snapshot -> same columns as data_postings
   07_build_analysis_dataset.py  jobs + structured pay + title/text features in one table
   08_q1_midpoint_models.py   Question 1: OLS, lasso / elastic net and boosted trees on log(midpoint)
+  10_extract_text_pay.py     pay ranges read from the ad text with rules (no language model)
+  11_llm_extract_pay.py      the same with the Claude API (not used for the results)
 data/                        created by the scripts; NOT part of the course submission
   companies/candidates.csv   ats, slug, sources, built_on
   companies/raw/             Wayback and GitHub responses the frame was built from
@@ -36,6 +38,7 @@ python3 code/03_flatten_snapshot.py        # latest snapshot -> data/processed/<
 python3 code/04_build_jobs.py              # needs pandas; writes jobs.csv.gz, jobs_screening.csv.gz, sample_flow.csv
 python3 code/07_build_analysis_dataset.py  # writes data/analysis/<snapshot>/
 python3 code/08_q1_midpoint_models.py      # writes output/q1/<snapshot>/
+python3 code/10_extract_text_pay.py        # writes data/analysis/<snapshot>/text_pay_*.csv
 ```
 
 A full snapshot of the ~15,600 candidate boards takes about 2.5 hours and a few hundred MB, because each host gets at most 1 request/s. You can stop it with Ctrl-C at any point: re-running the same command skips the boards already saved and retries only the failures.
@@ -133,3 +136,74 @@ Outcome: log of the posted midpoint, for main-sample jobs with a usable structur
 
 Known limits: the pay numbers come only from structured fields until the text extraction is merged; `level`, `yoe_min` and `skill_*` are unvalidated regular-expression features; titles with no level word form their own category (`unstated`); a few company names (for example "anthropic", "openai") pass the many-companies word filter because other employers mention them, so some lasso words stand for an employer and not for a skill.
 
+## Pay from the ad text (`10_extract_text_pay.py`)
+
+About a third of the main-sample jobs state pay only in the ad text. This script reads those ranges with
+regular expressions; no language model is used, so the result is the same on every run.
+
+```bash
+python3 code/10_extract_text_pay.py      # about 1 minute
+```
+
+It works on `salary_snippets` (the lines of the ad that mention pay). In each line it finds ranges and
+single amounts, then decides the pay period, the currency and the pay type (base pay, bonus/equity, or
+total compensation) from the words next to the amount. The cleaning rules are the same as for structured
+pay: base pay, US dollars, yearly amount between 20,000 and 1,500,000. Ranges with max/min above 4 and
+one-sided amounts ("up to $200,000") are not used. The docstring of the script lists all rules.
+
+Outputs:
+
+| File | Content |
+|---|---|
+| `data/analysis/<snapshot>/text_pay_ranges.csv.gz` | one row per amount or range found, with the matched text and why it is usable or not |
+| `data/analysis/<snapshot>/text_pay_jobs.csv` | one row per job: `text_pay_status`, `text_pay_min`, `text_pay_max`, `text_multi_kind` |
+| `output/text_pay/<snapshot>/check_against_structured.csv` | the rules run on the description of jobs that also have a structured pay field |
+| `output/text_pay/<snapshot>/handcheck_sample.csv` | 100 random text-only jobs with empty columns for a check by hand |
+
+Snapshot 2026-12-09, main sample: 7,295 of 8,575 text-only jobs get a usable range (85%). 745 have no pay
+line, 73 have a pay line with no amount, and 462 have amounts that are not usable (bonus, other currency,
+one-sided).
+
+Check against structured pay: for ads with one range in the text, the rule result is exactly the
+structured range in 98% of 6,152 jobs. Most of these are Greenhouse ads, where the description shows the
+structured range itself, so this is an easy test. On Ashby and Lever, where the text is written
+separately, the midpoint is within 5% for 91% and 89% of the jobs; some of the differences are ads whose
+text and structured field really disagree. Ads that list ranges for several levels are the weak point
+(about half agree); they are 5% of the extracted jobs and are flagged in `text_multi_kind`.
+
+Not done yet: the hand check of `handcheck_sample.csv`. These ranges are not used in the models; they are
+a second check of the language-model ranges below.
+
+## Pay from the ad text with a language model (team table)
+
+The pay ranges that the models use for text-only jobs were read with a language model (Gemini) by the
+second group member, outside this repository. The result is a new job table, kept locally in
+`data/analysis/2026-12-09-team/` (same columns as `analysis_jobs.csv.gz`, plus `original_pay_status`).
+
+- 4,632 of the 8,575 text-only jobs were sent to the model: 3,506 got a usable range
+  (`pay_status = text_usable`), 1,006 had no usable range, 120 answers failed the checks.
+- The other 3,943 text-only jobs were not sent and are left out, so the table has 22,396 jobs. The share
+  sent is not the same on each platform (Ashby all, Greenhouse about half, Lever few).
+- Jobs with a usable range: 16,152 (12,646 structured and 3,506 from the text).
+- For 3,482 jobs both the model and the rules of script 10 found a usable range; the two ranges are
+  exactly the same in 99.1% of them.
+
+```bash
+python3 code/08_q1_midpoint_models.py --snapshot 2026-12-09-team
+python3 code/08_q1_midpoint_models.py --snapshot 2026-12-09-team --sample data
+python3 code/09_make_report_assets.py --snapshot 2026-12-09-team
+```
+
+With this table the Q1 model has one more control, `pay_from_text` (1 when the range comes from the ad
+text). `11_llm_extract_pay.py` is a script for the same task with the Claude API (it needs the environment
+variable `ANTHROPIC_API_KEY`). It was written and tested without real API calls and was not used for the
+results.
+
+## Report files (`report/`)
+
+```
+python3 code/09_make_report_assets.py    # result CSVs -> report/tables/*.tex, figures -> report/figures/
+cd report && latexmk -pdf technical_appendix.tex executive_summary.tex
+```
+
+`report/preamble.tex` holds the shared formatting. The tables in `report/tables/` are generated: re-run the script after re-running a model and do not edit them by hand.
