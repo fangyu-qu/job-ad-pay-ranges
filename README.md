@@ -13,8 +13,8 @@ code/
   02_fetch_boards.py         one snapshot: one API request per board, raw JSON saved untouched
   03_flatten_snapshot.py     raw snapshot -> CSV tables
   04_build_jobs.py           job master table: unique US jobs in the four role groups, with screening flags
-  05_fetch_workday.py        extra source: data-role postings from Workday career sites (no snapshot collected yet)
-  06_flatten_workday.py      Workday snapshot -> same columns as data_postings
+  05_fetch_workday.py        extra source: data-role postings from Workday career sites (not used in the results)
+  06_flatten_workday.py      Workday snapshot -> same columns as data_postings (not used in the results)
   07_build_analysis_dataset.py  jobs + structured pay + title/text features in one table
   08_q1_midpoint_models.py   Question 1: OLS, lasso / elastic net and boosted trees on log(midpoint)
   09_q2_range_width.py       Question 2: salary range width and wide-range models
@@ -129,9 +129,11 @@ The title rules for the cs, quant_finance and consulting_analysis groups were ch
 
 ## Workday (extra source, `05_fetch_workday.py` and `06_flatten_workday.py`)
 
+Workday is not used in this project. It limited our requests when we tested it, and we did not get usable data. The two scripts are kept as a record of what we tried; no other script needs them.
+
 `data/companies/workday_sites.csv` lists 2,570 Workday career sites found in public GitHub new-grad/internship job lists and in the Common Crawl index CC-MAIN-2026-47 (sources kept in `data/companies/raw/workday_*`). Workday has no bulk endpoint, so the script searches each site for data-role keywords and downloads only postings whose title passes the title filter: Workday rows are a keyword-search sample, not a census, and have no structured pay fields.
 
-Workday rate-limits by client address and does not publish the limit. During testing on 2026-12-09 it started answering every request with HTTP 429. The script therefore uses one client, 4 seconds between requests, and stops after 12 consecutive 429 responses; re-run to resume. As of 2026-12-09 no full Workday snapshot has been collected.
+Workday rate-limits by client address and does not publish the limit. During testing on 2026-12-09 it started answering every request with HTTP 429. The script therefore uses one client, 4 seconds between requests, and stops after 12 consecutive 429 responses; re-run to resume. No full Workday snapshot was collected.
 
 ## Analysis dataset (`07_build_analysis_dataset.py`)
 
