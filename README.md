@@ -191,9 +191,16 @@ a second check of the language-model ranges below.
 
 ## Pay from the ad text with a language model (team table)
 
-The pay ranges that the models use for text-only jobs were read with a language model (Gemini) by the
-second group member, outside this repository. The result is a new job table, kept locally in
-`data/analysis/2026-12-09-team/` (same columns as `analysis_jobs.csv.gz`, plus `original_pay_status`).
+The [Gemini salary extraction notebook](code/14_gemini_salary_extraction.ipynb) runs the team's Colab workflow on Vertex AI. It extracts salary bands from job descriptions, compares text-only readings against hidden platform pay fields, and identifies comparable U.S. regions within multi-band postings.
+
+**Run in Colab**
+
+1. Open the notebook in Colab. Use a Google account with Vertex AI access and billing enabled for the configured project. The notebook uses Colab authentication with `ADC_FILE = None`. API calls are billed to `PROJECT_ID`.
+2. Mount Drive and place the team snapshot `2026-12-09.zip` in `MyDrive/mdml_salary_20261209/`, or upload it when prompted. To reproduce the selected jobs, place the original `task_manifest_5915.csv` in the same folder. A copy is included in the team's `results_5915.zip`. If the manifest is missing, the full-run selection cell requires an existing `gemini_checkpoint.jsonl` to retain previously processed jobs before sampling more.
+3. Set `PILOT = True` for three tasks of each type, or use `PILOT = False` for the fixed roster of 298 blind checks, 4,632 text extractions and 985 geographic classifications. Run the cells in order. Progress is saved in Drive so an interrupted run can resume.
+4. The full run writes `results_5915.zip`. Use `additional_jobs.csv` for usable job-level salary additions, `q3_domestic.csv` for regional comparisons, and `band_evidence.csv`, `task_status.csv` and the blind comparison tables to check the results. Join postings by `job_id`.
+
+The merged team table is kept locally in `data/analysis/2026-12-09-team/`.
 
 - 4,632 of the 8,575 text-only jobs were sent to the model: 3,506 got a usable range
   (`pay_status = text_usable`), 1,006 had no usable range, 120 answers failed the checks.
